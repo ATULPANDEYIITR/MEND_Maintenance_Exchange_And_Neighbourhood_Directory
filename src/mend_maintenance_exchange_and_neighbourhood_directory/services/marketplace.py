@@ -100,10 +100,13 @@ class MarketplaceService:
         allowed = {"name", "primary_category", "service_area_postcodes", "contact_email", "phone"}
         if set(payload) - allowed:
             raise ValidationError("provider payload contains unsupported fields")
+        service_areas = payload.get("service_area_postcodes", ())
+        if not isinstance(service_areas, (list, tuple)):
+            raise ValidationError("service_area_postcodes must be an array")
         provider = Provider(
             name=payload.get("name"),
             primary_category=payload.get("primary_category"),
-            service_area_postcodes=tuple(payload.get("service_area_postcodes", ())),
+            service_area_postcodes=tuple(service_areas),
             contact_email=payload.get("contact_email"),
             phone=payload.get("phone"),
         )

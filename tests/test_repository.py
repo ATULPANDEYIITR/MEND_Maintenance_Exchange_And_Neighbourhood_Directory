@@ -2,7 +2,9 @@ import sqlite3
 
 import pytest
 
-from mend_maintenance_exchange_and_neighbourhood_directory.domain import Provider
+from mend_maintenance_exchange_and_neighbourhood_directory.domain import (
+    Deposit, Provider, Quotation, RepairRequest,
+)
 from mend_maintenance_exchange_and_neighbourhood_directory.infrastructure.database import Database
 from mend_maintenance_exchange_and_neighbourhood_directory.repositories.marketplace import (
     MarketplaceRepository,
@@ -32,10 +34,39 @@ def test_migrations_are_applied_once_and_database_is_durable(tmp_path):
 def test_payment_ledger_is_append_only():
     database = Database(":memory:")
     repository = MarketplaceRepository(database)
-    with pytest.raises(sqlite3.IntegrityError):
+    provider = Provider(
+        name="Local Appliance Repair",
+        primary_category="appliance",
+        service_area_postcodes=("226001",),
+    )
+    repository.create_provider(provider)
+    repair = RepairRequest(
+        homeowner_id="homeowner-1",
+        title="Fan repair",
+        description="Ceiling fan makes an unusual noise when switched on.",
+        category="appliance",
+        postal_code="226001",
+    )
+    repository.create_repair(repair)
+    quote = Quotation(
+        repair_request_id=repair.id,
+        provider_id=provider.id,
+        amount_cents=20000,
+    )
+    repository.create_quotation(quote)
+    deposit = Deposit(
+        repair_request_id=repair.id,
+        quotation_id=quote.id,
+        amount_cents=5000,
+    )
+    repository.create_deposit(deposit)
+    with database.transaction() as connection:
+        repository.add_ledger_entry(deposit, "deposit_recorded", connection)
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
         with database.transaction() as connection:
             connection.execute(
-                "UPDATE payment_ledger SET entry_type='deposit_refunded' WHERE id='missing'"
+                "UPDATE payment_ledger SET entry_type='deposit_refunded' WHERE deposit_id=?",
+                (deposit.id,),
             )
     database.close()
 

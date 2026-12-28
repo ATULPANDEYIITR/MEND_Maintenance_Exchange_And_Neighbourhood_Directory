@@ -8,13 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
-from .enums import (
-    DepositStatus,
-    ProviderVerification,
-    QuoteStatus,
-    RepairCategory,
-    RepairStatus,
-)
+from .enums import DepositStatus, ProviderVerification, QuoteStatus, RepairCategory, RepairStatus
 from .errors import ValidationError
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$")
@@ -24,7 +18,6 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 
 
 def utc_now() -> str:
-    """Return an ISO-8601 UTC timestamp."""
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -33,7 +26,6 @@ def utc_after(days: int) -> str:
 
 
 def validate_timestamp(value: str, field_name: str) -> str:
-    """Validate and normalize a timezone-aware ISO-8601 timestamp."""
     if not isinstance(value, str):
         raise ValidationError(f"{field_name} must be an ISO-8601 timestamp")
     try:
@@ -102,6 +94,8 @@ class Provider:
             )
         except ValueError as exc:
             raise ValidationError("provider category or verification status is invalid") from exc
+        if not isinstance(self.service_area_postcodes, (tuple, list)):
+            raise ValidationError("service_area_postcodes must be a list or tuple")
         areas = tuple(sorted({validate_postal_code(code) for code in self.service_area_postcodes}))
         if not areas or len(areas) > 200:
             raise ValidationError("provider must serve between 1 and 200 postal codes")
@@ -145,8 +139,7 @@ class RepairRequest:
         object.__setattr__(self, "postal_code", validate_postal_code(self.postal_code))
         if self.assigned_provider_id is not None:
             object.__setattr__(
-                self,
-                "assigned_provider_id",
+                self, "assigned_provider_id",
                 validate_id(self.assigned_provider_id, "assigned_provider_id"),
             )
         object.__setattr__(self, "created_at", validate_timestamp(self.created_at, "created_at"))
@@ -217,7 +210,8 @@ class Deposit:
         object.__setattr__(self, "created_at", validate_timestamp(self.created_at, "created_at"))
         if self.external_reference is not None:
             object.__setattr__(
-                self, "external_reference", _text(self.external_reference, "external_reference", 160)
+                self, "external_reference",
+                _text(self.external_reference, "external_reference", 160),
             )
 
 
