@@ -1,18 +1,22 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mend_maintenance_exchange_and_neighbourhood_directory"
-version = "0.1.0"
-description = "Connects households with local repair professionals for appliances, clothing, furniture and bicycles. Supports repair requests, quotations, service records and customer feedback."
+version = "0.2.0"
+description = "A neighbourhood repair marketplace connecting households with verified local maintenance professionals."
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.8",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -20,3 +24,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
