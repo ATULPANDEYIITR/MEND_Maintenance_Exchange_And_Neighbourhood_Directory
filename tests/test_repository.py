@@ -15,7 +15,6 @@ def test_migrations_are_applied_once_and_database_is_durable(tmp_path):
     path = tmp_path / "mend.sqlite3"
     database = Database(path)
     assert database.migrate() == 1
-    repository = MarketplaceRepository(database)
     provider = Provider(
         name="Local Electrician",
         primary_category="electrical",
@@ -82,4 +81,29 @@ def test_provider_discovery_filters_by_category_and_postcode():
     repository.create_provider(provider)
     assert len(repository.list_providers(category="appliance", postal_code="226001")) == 1
     assert repository.list_providers(category="plumbing", postal_code="226001") == []
+    database.close()
+
+def test_provider_postcode_filter_is_applied_before_pagination():
+    database = Database(":memory:")
+    repository = MarketplaceRepository(database)
+    for index in range(3):
+        repository.create_provider(
+            Provider(
+                name=f"A Nonlocal Provider {index}",
+                primary_category="appliance",
+                service_area_postcodes=("226099",),
+            )
+        )
+    local = Provider(
+        name="Z Local Provider",
+        primary_category="appliance",
+        service_area_postcodes=("226001",),
+    )
+    repository.create_provider(local)
+
+    page = repository.list_providers(
+        category="appliance", postal_code="226001", limit=1, offset=0
+    )
+    assert len(page) == 1
+    assert page[0]["provider"].id == local.id
     database.close()

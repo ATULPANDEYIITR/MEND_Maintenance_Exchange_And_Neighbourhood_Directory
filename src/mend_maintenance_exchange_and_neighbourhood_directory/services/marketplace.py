@@ -327,12 +327,15 @@ class MarketplaceService:
                 raise ConflictError(
                     f"cannot move deposit from {deposit.status.value} to {target.value}"
                 )
+            changed_at = utc_now()
             self.repository.set_deposit_status(deposit.id, target, connection)
             updated = replace(deposit, status=target)
-            self.repository.add_ledger_entry(updated, f"deposit_{target.value}", connection)
+            self.repository.add_ledger_entry(
+                updated, f"deposit_{target.value}", connection, created_at=changed_at
+            )
             self.repository.add_audit_event(
                 actor_id, f"deposit_{target.value}", "deposit", deposit.id, {},
-                utc_now(), connection,
+                changed_at, connection,
             )
         return deposit_dict(updated)
 

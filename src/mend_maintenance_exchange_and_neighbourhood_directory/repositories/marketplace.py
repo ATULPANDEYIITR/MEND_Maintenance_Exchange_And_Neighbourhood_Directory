@@ -15,7 +15,7 @@ from ..domain.enums import (
     RepairCategory,
     RepairStatus,
 )
-from ..domain.models import Deposit, Feedback, Provider, Quotation, RepairEvent, RepairRequest
+from ..domain.models import (\n    Deposit, Feedback, Provider, Quotation, RepairEvent, RepairRequest,\n    validate_postal_code,\n)
 from ..infrastructure.database import Database
 
 
@@ -133,6 +133,12 @@ class MarketplaceRepository:
             params.append(RepairCategory(category).value)
         if available_only:
             clauses.append("p.is_available = 1")
+        if postal_code:
+            clauses.append(
+                "EXISTS (SELECT 1 FROM json_each(p.service_area_postcodes) "
+                "AS service_area WHERE service_area.value = ?)"
+            )
+            params.append(validate_postal_code(postal_code))
         where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
         rows = self._all(
             f"""
@@ -150,8 +156,6 @@ class MarketplaceRepository:
         result = []
         for row in rows:
             provider = _provider(row)
-            if postal_code and postal_code.strip().upper() not in provider.service_area_postcodes:
-                continue
             result.append({
                 "provider": provider,
                 "average_rating": (
@@ -296,7 +300,9 @@ class MarketplaceRepository:
         if cursor.rowcount != 1:
             raise KeyError(f"Deposit not found: {deposit_id}")
 
-    def add_ledger_entry(self, deposit: Deposit, entry_type: str, connection) -> None:
+    def add_ledger_entry(
+        self, deposit: Deposit, entry_type: str, connection, created_at: str | None = None
+    ) -> None:
         connection.execute(
             """
             INSERT INTO payment_ledger
@@ -305,7 +311,7 @@ class MarketplaceRepository:
             """,
             (
                 str(uuid4()), deposit.id, entry_type, deposit.amount_cents,
-                deposit.currency, deposit.created_at,
+                deposit.currency, created_at or deposit.created_at,
             ),
         )
 
