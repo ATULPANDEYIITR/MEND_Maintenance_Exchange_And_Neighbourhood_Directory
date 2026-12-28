@@ -94,13 +94,14 @@ class MarketplaceWSGI:
                         self.service.repository, category, postal_code, limit=limit
                     )
                 }
-            return 200, {
-                "items": self.service.list_providers(
-                    category=query.get("category"), postal_code=query.get("postal_code"),
-                    limit=limit, offset=offset,
-                ),
-                "limit": limit, "offset": offset,
-            }
+            items = self.service.list_providers(
+                category=query.get("category"), postal_code=query.get("postal_code"),
+                limit=limit, offset=offset,
+            )
+            for item in items:
+                item.pop("contact_email", None)
+                item.pop("phone", None)
+            return 200, {"items": items, "limit": limit, "offset": offset}
 
         protected = path.startswith("/v1/repairs") or path.startswith("/v1/analytics")
         if method != "GET" or protected:
@@ -126,14 +127,25 @@ class MarketplaceWSGI:
         if method != "POST":
             raise NotFoundError("route not found")
 
-        payload = self._json_body(environ)
+        parts = [part for part in path.split("/") if part]
+        bodyless_action = (
+            len(parts) == 6
+            and parts[:2] == ["v1", "repairs"]
+            and parts[3] == "quotes"
+            and parts[5] == "accept"
+        ) or (
+            len(parts) == 4
+            and parts[:2] == ["v1", "deposits"]
+            and parts[3] in {"capture", "refund"}
+        )
+        has_body = (environ.get("CONTENT_LENGTH") or "0").strip() != "0"
+        payload = self._json_body(environ) if has_body or not bodyless_action else {}
         actor_id = "api-client"
         if path == "/v1/providers":
             return 201, self.service.register_provider(payload, actor_id)
         if path == "/v1/repairs":
             return 201, self.service.create_repair(payload, actor_id)
 
-        parts = [part for part in path.split("/") if part]
         if len(parts) == 4 and parts[:2] == ["v1", "repairs"] and parts[3] == "quotes":
             return 201, self.service.create_quotation(parts[2], payload, actor_id)
         if (
@@ -168,7 +180,8 @@ class MarketplaceWSGI:
             body = {"data": result, "request_id": request_id}
         except AuthenticationError as exc:
             status = 503 if not self.api_token else 401
-            body = {"error": {"code": "unauthorized", "message": str(exc)}, "request_id": request_id}
+            code = "service_unavailable" if status == 503 else "unauthorized"
+            body = {"error": {"code": code, "message": str(exc)}, "request_id": request_id}
         except NotFoundError as exc:
             status = 404
             body = {"error": {"code": "not_found", "message": str(exc)}, "request_id": request_id}

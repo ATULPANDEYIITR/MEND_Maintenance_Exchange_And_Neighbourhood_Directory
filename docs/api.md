@@ -21,7 +21,7 @@ The request body limit is 1 MiB. List endpoints accept `limit` from 1 to 100 and
 
 `GET /v1/providers?category=appliance&postal_code=226001&limit=20&offset=0`
 
-Provider listing is public and returns provider contact fields supplied at registration. Do not enter private personal contact data unless the deployment's privacy notice and consent process permit it.
+Provider listing is public and returns provider discovery fields only; contact email and phone are withheld from public responses.
 
 `GET /v1/matching/providers?category=appliance&postal_code=226001&limit=20`
 
@@ -72,7 +72,7 @@ New providers receive `pending` verification status. Registration does not verif
 
 Amounts are integer minor units. For INR, 125000 represents ₹1,250.00. Quotation expiry defaults to seven days from creation.
 
-`POST /v1/repairs/{repair_id}/quotes/{quote_id}/accept`
+`POST /v1/repairs/{repair_id}/quotes/{quote_id}/accept` (empty body accepted)
 
 Acceptance assigns the provider to the repair and rejects other pending quotations.
 

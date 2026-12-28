@@ -41,3 +41,12 @@ jobs:
         run: python -m ruff check src app tests
       - name: Run tests with coverage
         run: python -m pytest --cov=mend_maintenance_exchange_and_neighbourhood_directory --cov-report=term-missing
+
+  container-build:
+    name: Build runtime container
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build --pull -t mend:ci .

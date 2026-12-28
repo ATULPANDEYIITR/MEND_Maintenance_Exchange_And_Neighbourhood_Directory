@@ -20,7 +20,7 @@ This is an initial security baseline, not a full production identity system.
 
 1. The shared token does not create individual user identities, roles, or tenant boundaries. Any holder can read all protected repair records and perform every exposed mutation. Do not issue it to untrusted end users.
 2. Provider registration defaults to `pending`, but an external identity/license verification workflow is not implemented.
-3. Public provider discovery returns the contact email and phone provided at registration. Review consent, data minimization, retention, and privacy notice requirements before production use.
+3. Public provider discovery omits contact email and phone. A future authenticated contact-exchange workflow still needs consent, data minimization, retention, and privacy notice controls.
 4. The WSGI development server is single-process and does not provide TLS, rate limiting, request quotas, or robust worker isolation.
 5. The deposit workflow records internal states only. There is no payment processor, webhook signature verification, settlement reconciliation, or automated refund.
 6. No account recovery, MFA, session management, abuse reporting, or moderation system is implemented.

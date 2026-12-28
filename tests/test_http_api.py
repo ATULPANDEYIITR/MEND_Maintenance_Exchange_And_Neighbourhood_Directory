@@ -60,7 +60,15 @@ def test_write_routes_require_bearer_token_and_repair_reads_are_protected():
     repair_id = body["data"]["id"]
     assert request(app, "GET", f"/v1/repairs/{repair_id}")[0] == 401
     assert request(app, "GET", f"/v1/repairs/{repair_id}", token="test-token")[0] == 200
-    assert provider_id
+    accepted_quote = app.service.create_quotation(
+        repair_id, {"provider_id": provider_id, "amount_cents": 15000}, actor_id="provider-1"
+    )
+    status, _, accepted_body = request(
+        app, "POST", f"/v1/repairs/{repair_id}/quotes/{accepted_quote['id']}/accept",
+        token="test-token",
+    )
+    assert status == 200
+    assert accepted_body["data"]["status"] == "assigned"
     app.database.close()
 
 
@@ -73,5 +81,26 @@ def test_missing_secret_disables_protected_writes():
     }
     status, _, body = request(app, "POST", "/v1/providers", payload)
     assert status == 503
-    assert body["error"]["code"] == "unauthorized"
+    assert body["error"]["code"] == "service_unavailable"
+    app.database.close()
+
+
+
+def test_public_provider_directory_redacts_contact_information():
+    app = create_app(":memory:", "test-token")
+    app.service.register_provider(
+        {
+            "name": "Local Repair",
+            "primary_category": "appliance",
+            "service_area_postcodes": ["226001"],
+            "contact_email": "private@example.org",
+            "phone": "+91-9000000000",
+        },
+        actor_id="admin",
+    )
+    status, _, body = request(app, "GET", "/v1/providers")
+    assert status == 200
+    provider = body["data"]["items"][0]
+    assert "contact_email" not in provider
+    assert "phone" not in provider
     app.database.close()
