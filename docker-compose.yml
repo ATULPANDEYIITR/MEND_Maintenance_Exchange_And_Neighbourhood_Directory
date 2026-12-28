@@ -1,0 +1,29 @@
+services:
+  mend:
+    build:
+      context: .
+    image: mend:local
+    restart: unless-stopped
+    environment:
+      MEND_API_TOKEN: ${MEND_API_TOKEN:?Set MEND_API_TOKEN before starting}
+      MEND_DATABASE_PATH: /data/mend.sqlite3
+      MEND_HOST: 0.0.0.0
+      MEND_PORT: 8000
+      MEND_LOG_LEVEL: INFO
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - mend-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mend-data:

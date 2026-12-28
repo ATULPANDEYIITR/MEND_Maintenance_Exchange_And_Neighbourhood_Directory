@@ -105,7 +105,7 @@ class MarketplaceService:
             primary_category=payload.get("primary_category"),
             service_area_postcodes=tuple(payload.get("service_area_postcodes", ())),
             contact_email=payload.get("contact_email"),
-            phone=payload.get("phone),
+            phone=payload.get("phone"),
         )
         actor_id = self._actor(actor_id)
         with self.repository.transaction() as connection:
