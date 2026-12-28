@@ -105,15 +105,9 @@ class MarketplaceRepository:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """
         values = (
-            provider.id,
-            provider.name,
-            provider.primary_category.value,
-            json.dumps(provider.service_area_postcodes),
-            provider.contact_email,
-            provider.phone,
-            int(provider.is_available),
-            provider.verification_status.value,
-            provider.created_at,
+            provider.id, provider.name, provider.primary_category.value,
+            json.dumps(provider.service_area_postcodes), provider.contact_email, provider.phone,
+            int(provider.is_available), provider.verification_status.value, provider.created_at,
         )
         if connection is not None:
             connection.execute(statement, values)
@@ -160,7 +154,9 @@ class MarketplaceRepository:
                 continue
             result.append({
                 "provider": provider,
-                "average_rating": float(row["average_rating"]) if row["average_rating"] is not None else None,
+                "average_rating": (
+                    float(row["average_rating"]) if row["average_rating"] is not None else None
+                ),
                 "completed_repairs": int(row["completed_repairs"]),
             })
         return result
