@@ -15,6 +15,7 @@ def test_migrations_are_applied_once_and_database_is_durable(tmp_path):
     path = tmp_path / "mend.sqlite3"
     database = Database(path)
     assert database.migrate() == 1
+    repository = MarketplaceRepository(database)
     provider = Provider(
         name="Local Electrician",
         primary_category="electrical",

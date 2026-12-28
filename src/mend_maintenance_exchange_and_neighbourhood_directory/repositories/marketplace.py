@@ -15,7 +15,7 @@ from ..domain.enums import (
     RepairCategory,
     RepairStatus,
 )
-from ..domain.models import (\n    Deposit, Feedback, Provider, Quotation, RepairEvent, RepairRequest,\n    validate_postal_code,\n)
+from ..domain.models import Deposit, Feedback, Provider, Quotation, RepairEvent, RepairRequest, validate_postal_code
 from ..infrastructure.database import Database
 
 
