@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -26,6 +26,10 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 def utc_now() -> str:
     """Return an ISO-8601 UTC timestamp."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def utc_after(days: int) -> str:
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
 
 
 def validate_timestamp(value: str, field_name: str) -> str:
@@ -165,7 +169,7 @@ class Quotation:
     currency: str = "INR"
     id: str = field(default_factory=lambda: str(uuid4()))
     status: QuoteStatus = QuoteStatus.PENDING
-    expires_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    expires_at: str = field(default_factory=lambda: utc_after(7))
     created_at: str = field(default_factory=utc_now)
     notes: str | None = None
 

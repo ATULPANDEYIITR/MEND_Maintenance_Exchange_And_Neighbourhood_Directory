@@ -1,6 +1,10 @@
 """Canonical domain enumerations used by storage, services, and the API."""
 
-from enum import StrEnum
+from enum import Enum
+
+
+class StrEnum(str, Enum):
+    """String enum compatible with the project's Python 3.10 minimum."""
 
 
 class RepairCategory(StrEnum):
